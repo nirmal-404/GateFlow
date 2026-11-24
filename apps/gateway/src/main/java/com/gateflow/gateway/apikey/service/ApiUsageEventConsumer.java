@@ -72,21 +72,26 @@ public class ApiUsageEventConsumer {
 
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
+
         ensureConsumerGroup()
-                .thenMany(Flux.interval(
-                        Duration.ZERO,
-                        Duration.ofSeconds(1)
-                ).concatMap(ignored
-                        -> pollPending()
-                                .then(pollNew())
-                                .onErrorResume(error -> {
-                                    log.error(
-                                            "Usage event polling failed",
-                                            error
-                                    );
-                                    return Mono.empty();
-                                })
-                ))
+                .thenMany(
+                        Mono.defer(()
+                                -> pollPending()
+                                        .then(pollNew())
+                                        .onErrorResume(error -> {
+                                            log.error(
+                                                    "Usage event polling failed",
+                                                    error
+                                            );
+                                            return Mono.empty();
+                                        })
+                        )
+                                .repeatWhen(repeat
+                                        -> repeat.delayElements(
+                                                Duration.ofSeconds(1)
+                                        )
+                                )
+                )
                 .subscribe(
                         ignored -> {
                         },
@@ -125,7 +130,7 @@ public class ApiUsageEventConsumer {
     }
 
     private Mono<Void> persistAndAcknowledge(
-        MapRecord<String, Object, Object> record
+            MapRecord<String, Object, Object> record
     ) {
         try {
             Map<Object, Object> fields = record.getValue();
@@ -136,8 +141,8 @@ public class ApiUsageEventConsumer {
                     UUID.fromString(fields.get("id").toString()),
                     UUID.fromString(fields.get("apiKeyId").toString()),
                     apiIdValue == null || apiIdValue.toString().isBlank()
-                            ? null
-                            : UUID.fromString(apiIdValue.toString()),
+                    ? null
+                    : UUID.fromString(apiIdValue.toString()),
                     fields.get("httpMethod").toString(),
                     fields.get("requestPath").toString(),
                     Integer.parseInt(
@@ -153,8 +158,8 @@ public class ApiUsageEventConsumer {
                     .then(redisTemplate.opsForStream()
                             .acknowledge(GROUP, record))
                     .then()
-                    .doOnSuccess(ignored ->
-                            log.debug(
+                    .doOnSuccess(ignored
+                            -> log.debug(
                                     "Persisted usage event {}",
                                     event.id()
                             )

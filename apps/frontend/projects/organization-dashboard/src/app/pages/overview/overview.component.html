@@ -24,7 +24,8 @@
           <button
             type="button"
             (click)="setDateRange(range.id)"
-            class="px-3 py-1.5 rounded-md transition-all duration-150 cursor-pointer"
+            [disabled]="isLoading() || isRefreshing()"
+            class="px-3 py-1.5 rounded-md transition-all duration-150 cursor-pointer disabled:opacity-60"
             [class.bg-white]="selectedDateRange() === range.id"
             [class.text-slate-900]="selectedDateRange() === range.id"
             [class.font-semibold]="selectedDateRange() === range.id"
@@ -41,14 +42,14 @@
       <button
         type="button"
         (click)="refreshDashboard()"
-        [disabled]="isRefreshing()"
+        [disabled]="isLoading() || isRefreshing()"
         class="inline-flex items-center justify-center p-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all cursor-pointer disabled:opacity-60"
         matTooltip="Refresh metrics"
         aria-label="Refresh dashboard data"
       >
         <svg
           class="w-4 h-4"
-          [class.animate-spin]="isRefreshing()"
+          [class.animate-spin]="isRefreshing() || isLoading()"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -65,31 +66,131 @@
     </div>
   </div>
 
-  <!-- 2. KPI Cards Grid (4 Cards) -->
-  <section aria-label="Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-    @for (metric of kpiMetrics(); track metric.id) {
-      <app-kpi-card [metric]="metric"></app-kpi-card>
-    }
-  </section>
+  <!-- Loading State Skeleton -->
+  @if (isLoading()) {
+    <div class="space-y-6 animate-pulse">
+      <!-- Skeleton KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="bg-white rounded-xl border border-slate-200/80 p-5 shadow-2xs h-32 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <div class="h-3 w-28 bg-slate-200 rounded"></div>
+              <div class="w-8 h-8 rounded-lg bg-slate-200"></div>
+            </div>
+            <div class="h-7 w-24 bg-slate-200 rounded"></div>
+            <div class="h-3 w-36 bg-slate-100 rounded"></div>
+          </div>
+        }
+      </div>
 
-  <!-- 3. API Traffic Analytics Chart (Large ApexChart) -->
-  <section aria-label="Traffic Analytics">
-    <app-traffic-chart
-      [trafficData]="trafficData()"
-      [range]="selectedDateRange()"
-    ></app-traffic-chart>
-  </section>
+      <!-- Skeleton Chart -->
+      <div class="bg-white rounded-xl border border-slate-200/80 p-6 shadow-2xs h-80">
+        <div class="flex justify-between items-center pb-4 border-b border-slate-100">
+          <div class="space-y-2">
+            <div class="h-4 w-40 bg-slate-200 rounded"></div>
+            <div class="h-3 w-64 bg-slate-100 rounded"></div>
+          </div>
+          <div class="h-6 w-28 bg-slate-100 rounded"></div>
+        </div>
+        <div class="mt-8 h-48 bg-slate-50 rounded-lg flex items-center justify-center">
+          <span class="text-xs text-slate-400 font-medium">Loading traffic analytics...</span>
+        </div>
+      </div>
 
-  <!-- 4 & 5. Top APIs & Recent Activity (2-Column Grid on Desktop) -->
-  <section aria-label="API Operations & Activity" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <!-- Top APIs Table (2 Columns) -->
-    <div class="lg:col-span-2">
-      <app-top-apis-table [apis]="topApis()"></app-top-apis-table>
+      <!-- Skeleton Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 p-6 shadow-2xs h-64">
+          <div class="h-4 w-36 bg-slate-200 rounded mb-4"></div>
+          <div class="space-y-3">
+            <div class="h-10 bg-slate-50 rounded"></div>
+            <div class="h-10 bg-slate-50 rounded"></div>
+            <div class="h-10 bg-slate-50 rounded"></div>
+          </div>
+        </div>
+        <div class="lg:col-span-1 bg-white rounded-xl border border-slate-200/80 p-6 shadow-2xs h-64">
+          <div class="h-4 w-32 bg-slate-200 rounded mb-4"></div>
+          <div class="h-32 bg-slate-50 rounded"></div>
+        </div>
+      </div>
     </div>
+  }
 
-    <!-- Recent Activity Feed (1 Column) -->
-    <div class="lg:col-span-1">
-      <app-recent-activity [activities]="recentActivities()"></app-recent-activity>
+  <!-- Error State Alert Banner -->
+  @else if (errorState()) {
+    <div
+      class="rounded-xl border p-6 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs"
+      [class.bg-rose-50]="errorState() === 'AUTH_401' || errorState() === 'FORBIDDEN_403'"
+      [class.border-rose-200]="errorState() === 'AUTH_401' || errorState() === 'FORBIDDEN_403'"
+      [class.text-rose-900]="errorState() === 'AUTH_401' || errorState() === 'FORBIDDEN_403'"
+      [class.bg-amber-50]="errorState() === 'NETWORK_ERROR' || errorState() === 'UNKNOWN'"
+      [class.border-amber-200]="errorState() === 'NETWORK_ERROR' || errorState() === 'UNKNOWN'"
+      [class.text-amber-900]="errorState() === 'NETWORK_ERROR' || errorState() === 'UNKNOWN'"
+    >
+      <div class="flex items-start gap-3">
+        <div
+          class="p-2 rounded-lg shrink-0 mt-0.5"
+          [class.bg-rose-100]="errorState() === 'AUTH_401' || errorState() === 'FORBIDDEN_403'"
+          [class.text-rose-700]="errorState() === 'AUTH_401' || errorState() === 'FORBIDDEN_403'"
+          [class.bg-amber-100]="errorState() === 'NETWORK_ERROR' || errorState() === 'UNKNOWN'"
+          [class.text-amber-700]="errorState() === 'NETWORK_ERROR' || errorState() === 'UNKNOWN'"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="font-semibold text-sm">
+            @if (errorState() === 'AUTH_401') { Authentication Required }
+            @else if (errorState() === 'FORBIDDEN_403') { Access Forbidden }
+            @else if (errorState() === 'NETWORK_ERROR') { Backend Connection Failed }
+            @else { Unable to Load Analytics }
+          </h3>
+          <p class="text-xs mt-1 opacity-90 leading-relaxed">
+            {{ errorMessage() }}
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="refreshDashboard()"
+        class="px-4 py-2 rounded-lg bg-white border border-slate-200 font-medium text-xs text-slate-700 hover:text-slate-900 hover:bg-slate-50 shadow-2xs cursor-pointer shrink-0"
+      >
+        Retry Request
+      </button>
     </div>
-  </section>
+  }
+
+  <!-- Active Data Dashboard View -->
+  @else {
+    <!-- 2. KPI Cards Grid (4 Cards) -->
+    <section aria-label="Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      @for (metric of kpiMetrics(); track metric.id) {
+        <app-kpi-card [metric]="metric"></app-kpi-card>
+      }
+    </section>
+
+    <!-- 3. API Traffic Analytics Chart (Large ApexChart) -->
+    <section aria-label="Traffic Analytics">
+      <app-traffic-chart
+        [trafficData]="trafficData()"
+        [range]="selectedDateRange()"
+      ></app-traffic-chart>
+    </section>
+
+    <!-- 4 & 5. Top APIs & Recent Activity (2-Column Grid on Desktop) -->
+    <section aria-label="API Operations & Activity" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Top APIs Table (2 Columns) -->
+      <div class="lg:col-span-2">
+        <app-top-apis-table [apis]="topApis()"></app-top-apis-table>
+      </div>
+
+      <!-- Recent Activity Feed (1 Column) - Coming Soon state -->
+      <div class="lg:col-span-1">
+        <app-recent-activity></app-recent-activity>
+      </div>
+    </section>
+  }
 </div>

@@ -2,11 +2,20 @@ import { Routes } from '@angular/router';
 import { LayoutComponent } from './layout/layout.component';
 import { OverviewComponent } from './pages/overview/overview.component';
 import { PlaceholderComponent } from './pages/placeholder/placeholder.component';
+import { LoginComponent } from './pages/login/login.component';
+import { authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
+    path: 'login',
+    component: LoginComponent,
+    canActivate: [guestGuard],
+    title: 'Sign in – GateFlow'
+  },
+  {
     path: '',
     component: LayoutComponent,
+    canActivate: [authGuard],
     children: [
       {
         path: '',

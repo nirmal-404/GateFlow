@@ -28,20 +28,34 @@
     </div>
   </div>
 
-  <!-- ApexChart Element -->
-  <div class="mt-4 -ml-2 -mr-2">
-    <apx-chart
-      [series]="chartSeries()"
-      [chart]="chartOptions()"
-      [xaxis]="xaxis()"
-      [yaxis]="yaxis"
-      [stroke]="stroke"
-      [tooltip]="tooltip"
-      [dataLabels]="dataLabels"
-      [legend]="legend"
-      [colors]="colors"
-      [grid]="grid"
-      [fill]="fill"
-    ></apx-chart>
-  </div>
+  <!-- ApexChart Element / Empty State -->
+  @if (hasData()) {
+    <div class="mt-4 -ml-2 -mr-2">
+      <apx-chart
+        [series]="chartSeries()"
+        [chart]="chartOptions()"
+        [xaxis]="xaxis()"
+        [yaxis]="yaxis"
+        [stroke]="stroke"
+        [tooltip]="tooltip"
+        [dataLabels]="dataLabels"
+        [legend]="legend"
+        [colors]="colors"
+        [grid]="grid"
+        [fill]="fill"
+      ></apx-chart>
+    </div>
+  } @else {
+    <div class="py-16 flex flex-col items-center justify-center text-center">
+      <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+      </div>
+      <h3 class="text-sm font-semibold text-slate-800">No traffic recorded</h3>
+      <p class="text-xs text-slate-500 mt-1 max-w-sm">
+        No API requests have been processed in the selected time range. Once requests are routed, your traffic will appear here.
+      </p>
+    </div>
+  }
 </div>

@@ -152,14 +152,22 @@ export class TrafficChartComponent {
   };
 
   readonly totalPeriodRequests = computed<string>(() => {
-    const totalSum = this.trafficData().total.reduce((acc, curr) => acc + curr, 0);
+    const total = this.trafficData()?.total ?? [];
+    const totalSum = total.reduce((acc, curr) => acc + curr, 0);
     return totalSum.toLocaleString();
   });
 
   readonly errorRate = computed<string>(() => {
-    const totalSum = this.trafficData().total.reduce((acc, curr) => acc + curr, 0);
-    const failedSum = this.trafficData().failed.reduce((acc, curr) => acc + curr, 0);
+    const total = this.trafficData()?.total ?? [];
+    const failed = this.trafficData()?.failed ?? [];
+    const totalSum = total.reduce((acc, curr) => acc + curr, 0);
+    const failedSum = failed.reduce((acc, curr) => acc + curr, 0);
     if (totalSum === 0) return '0.00%';
     return ((failedSum / totalSum) * 100).toFixed(2) + '%';
+  });
+
+  readonly hasData = computed<boolean>(() => {
+    const data = this.trafficData();
+    return !!data && !!data.categories && data.categories.length > 0;
   });
 }

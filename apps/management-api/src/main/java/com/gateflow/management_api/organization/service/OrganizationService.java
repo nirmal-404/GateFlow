@@ -95,6 +95,17 @@ public class OrganizationService {
         return mapToResponse(organization);
     }
 
+    @Transactional(readOnly = true)
+    public java.util.List<OrganizationResponse> getUserOrganizations() {
+        UUID currentUserId = currentUserService.getCurrentUserId();
+        return membershipRepository.findAllByUserId(currentUserId).stream()
+                .filter(membership -> membership.getStatus() == com.gateflow.management_api.user.entity.MembershipStatus.ACTIVE)
+                .map(OrganizationMembership::getOrganization)
+                .filter(org -> org.getStatus() == com.gateflow.management_api.organization.entity.OrganizationStatus.ACTIVE)
+                .map(this::mapToResponse)
+                .toList();
+    }
+
     private OrganizationResponse mapToResponse(Organization organization) {
         return new OrganizationResponse(
                 organization.getId(),

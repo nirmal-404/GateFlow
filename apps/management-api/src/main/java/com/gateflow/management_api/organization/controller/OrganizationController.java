@@ -52,4 +52,10 @@ public class OrganizationController {
 
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping
+    public ResponseEntity<java.util.List<OrganizationResponse>> getUserOrganizations() {
+        java.util.List<OrganizationResponse> organizations = organizationService.getUserOrganizations();
+        return ResponseEntity.ok(organizations);
+    }
 }

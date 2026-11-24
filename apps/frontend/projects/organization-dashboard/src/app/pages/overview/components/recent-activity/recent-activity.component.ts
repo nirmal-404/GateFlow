@@ -8,5 +8,5 @@ import { ActivityItem } from '../../../../core/models/overview.model';
   styleUrl: './recent-activity.component.css'
 })
 export class RecentActivityComponent {
-  readonly activities = input.required<ActivityItem[]>();
+  readonly activities = input<ActivityItem[]>([]);
 }
