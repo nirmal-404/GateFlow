@@ -20,4 +20,6 @@ public interface ApiKeyRepository extends JpaRepository<ApiKey, UUID> {
             UUID id,
             UUID applicationId
     );
+
+    long countByApplicationId(UUID applicationId);
 }

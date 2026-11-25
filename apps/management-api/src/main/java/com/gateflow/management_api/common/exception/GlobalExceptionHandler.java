@@ -14,6 +14,7 @@ import com.gateflow.management_api.api_key.exception.ApiKeyNotFoundException;
 import com.gateflow.management_api.api_key_policy.exception.ApiKeyPolicyAlreadyExistsException;
 import com.gateflow.management_api.api_key_policy.exception.ApiKeyPolicyNotFoundException;
 import com.gateflow.management_api.application.exception.ApplicationAlreadyExistsException;
+import com.gateflow.management_api.application.exception.ApplicationHasAssociatedResourcesException;
 import com.gateflow.management_api.application.exception.ApplicationInactiveException;
 import com.gateflow.management_api.application.exception.ApplicationNotFoundException;
 import com.gateflow.management_api.common.response.ApiErrorResponse;
@@ -107,6 +108,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApplicationInactiveException.class)
     public ResponseEntity<ApiErrorResponse> handleApplicationInactive(
             ApplicationInactiveException exception
+    ) {
+        return buildError(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(ApplicationHasAssociatedResourcesException.class)
+    public ResponseEntity<ApiErrorResponse> handleApplicationHasAssociatedResources(
+            ApplicationHasAssociatedResourcesException exception
     ) {
         return buildError(HttpStatus.CONFLICT, exception.getMessage());
     }

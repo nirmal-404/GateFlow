@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+/* Custom action menu styles */
+::ng-deep .gf-action-menu {
+  border-radius: 0.75rem !important;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1) !important;
+  border: 1px solid #e2e8f0 !important;
+  padding: 0.25rem 0 !important;
+}
+
+::ng-deep .gf-action-menu .mat-mdc-menu-item {
+  min-height: 36px !important;
+  height: 36px !important;
+  font-size: 0.75rem !important;
+}

@@ -1,0 +1,374 @@
+<div class="space-y-6">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-3">
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Applications</h1>
+        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200/80">
+          {{ totalApps() }} total
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+        Manage connected client applications, their credentials, and API access permissions under {{ currentOrg().name }}.
+      </p>
+    </div>
+
+    <!-- Actions (Refresh + Create) -->
+    <div class="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
+      <button
+        type="button"
+        (click)="refresh()"
+        [disabled]="isLoading() || isRefreshing()"
+        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/80 rounded-xl shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+      >
+        <svg
+          class="w-3.5 h-3.5 text-slate-500"
+          [class.animate-spin]="isRefreshing()"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+        <span>Refresh</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="openCreateDialog()"
+        class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs shadow-blue-500/20 transition-all cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Create Application</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Success Notification Alert -->
+  @if (successMessage()) {
+    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs flex items-center justify-between transition-all">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <span class="font-medium">{{ successMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="successMessage.set('')"
+        class="text-emerald-600 hover:text-emerald-800 p-1 cursor-pointer"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  <!-- Error Notification Alert -->
+  @if (errorMessage()) {
+    <div class="p-4 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-800 text-xs flex items-start justify-between gap-3 transition-all">
+      <div class="flex items-start gap-2.5">
+        <svg class="w-4 h-4 text-rose-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        </svg>
+        <div>
+          <p class="font-semibold text-rose-900">Failed to load applications</p>
+          <p class="text-rose-700 mt-0.5">{{ errorMessage() }}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        (click)="refresh()"
+        class="px-2.5 py-1 font-semibold text-rose-700 hover:text-rose-900 bg-rose-100 hover:bg-rose-200 rounded-lg transition-colors cursor-pointer shrink-0"
+      >
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Search & Filter Controls -->
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+    <!-- Search Bar -->
+    <div class="relative flex-1">
+      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+      </div>
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Filter by application name, slug, or description..."
+        class="w-full pl-9 pr-8 py-1.5 text-xs sm:text-sm bg-slate-50 hover:bg-slate-100/60 focus:bg-white text-slate-900 placeholder-slate-400 rounded-lg border border-slate-200 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all"
+      />
+      @if (searchQuery()) {
+        <button
+          type="button"
+          (click)="searchQuery.set('')"
+          class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+        >
+          &times;
+        </button>
+      }
+    </div>
+
+    <!-- Status Filters -->
+    <div class="flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-lg self-start sm:self-auto">
+      <button
+        type="button"
+        (click)="statusFilter.set('ALL')"
+        class="px-3 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer"
+        [class.bg-white]="statusFilter() === 'ALL'"
+        [class.text-slate-900]="statusFilter() === 'ALL'"
+        [class.shadow-2xs]="statusFilter() === 'ALL'"
+        [class.text-slate-500]="statusFilter() !== 'ALL'"
+        [class.hover:text-slate-700]="statusFilter() !== 'ALL'"
+      >
+        All ({{ totalApps() }})
+      </button>
+      <button
+        type="button"
+        (click)="statusFilter.set('ACTIVE')"
+        class="px-3 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer"
+        [class.bg-white]="statusFilter() === 'ACTIVE'"
+        [class.text-emerald-700]="statusFilter() === 'ACTIVE'"
+        [class.shadow-2xs]="statusFilter() === 'ACTIVE'"
+        [class.text-slate-500]="statusFilter() !== 'ACTIVE'"
+        [class.hover:text-slate-700]="statusFilter() !== 'ACTIVE'"
+      >
+        Active ({{ activeApps() }})
+      </button>
+      <button
+        type="button"
+        (click)="statusFilter.set('INACTIVE')"
+        class="px-3 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer"
+        [class.bg-white]="statusFilter() === 'INACTIVE'"
+        [class.text-slate-900]="statusFilter() === 'INACTIVE'"
+        [class.shadow-2xs]="statusFilter() === 'INACTIVE'"
+        [class.text-slate-500]="statusFilter() !== 'INACTIVE'"
+        [class.hover:text-slate-700]="statusFilter() !== 'INACTIVE'"
+      >
+        Inactive ({{ totalApps() - activeApps() }})
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State (Skeleton Slices) -->
+  @if (isLoading()) {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs animate-pulse space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-slate-200"></div>
+              <div class="space-y-1.5">
+                <div class="w-32 h-4 bg-slate-200 rounded"></div>
+                <div class="w-20 h-3 bg-slate-100 rounded"></div>
+              </div>
+            </div>
+            <div class="w-16 h-5 bg-slate-100 rounded-full"></div>
+          </div>
+          <div class="w-full h-8 bg-slate-100 rounded"></div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+            <div class="w-24 h-4 bg-slate-100 rounded"></div>
+            <div class="w-20 h-4 bg-slate-100 rounded"></div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (filteredApplications().length === 0) {
+    <!-- Empty State -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-xs">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center mb-4">
+        <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+        </svg>
+      </div>
+
+      @if (searchQuery() || statusFilter() !== 'ALL') {
+        <h3 class="text-base font-semibold text-slate-900">No applications match your filter</h3>
+        <p class="text-xs text-slate-500 max-w-sm mx-auto mt-1">
+          Try clearing your search query or switching status filters to view all registered applications.
+        </p>
+        <button
+          type="button"
+          (click)="searchQuery.set(''); statusFilter.set('ALL')"
+          class="mt-4 px-4 py-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors cursor-pointer"
+        >
+          Clear Filters
+        </button>
+      } @else {
+        <h3 class="text-base font-semibold text-slate-900">No applications registered yet</h3>
+        <p class="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
+          Applications represent client services, frontend consumers, or backend workers that connect to your APIs through GateFlow's Gateway.
+        </p>
+        <button
+          type="button"
+          (click)="openCreateDialog()"
+          class="mt-5 inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Create Your First Application</span>
+        </button>
+      }
+    </div>
+  } @else {
+    <!-- Applications Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      @for (app of filteredApplications(); track app.id) {
+        <div
+          class="bg-white rounded-xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all flex flex-col justify-between overflow-hidden group"
+        >
+          <!-- Card Top: Info & Actions -->
+          <div class="p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-xs shrink-0">
+                  {{ app.name.charAt(0).toUpperCase() }}
+                </div>
+                <div class="min-w-0">
+                  <h3
+                    (click)="openDetailsDialog(app)"
+                    class="text-sm font-bold text-slate-900 truncate hover:text-blue-600 transition-colors cursor-pointer"
+                    [matTooltip]="app.name"
+                  >
+                    {{ app.name }}
+                  </h3>
+                  <div class="flex items-center gap-1.5 mt-0.5">
+                    <span
+                      class="text-[11px] font-mono text-slate-500 truncate max-w-[140px]"
+                      [matTooltip]="app.slug"
+                    >
+                      {{ app.slug }}
+                    </span>
+                    <button
+                      type="button"
+                      (click)="copySlug(app.slug, $event)"
+                      class="text-slate-400 hover:text-blue-600 transition-colors cursor-pointer"
+                      matTooltip="Copy slug"
+                    >
+                      <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Status Badge & Menu Trigger -->
+              <div class="flex items-center gap-1 shrink-0">
+                <span
+                  class="px-2 py-0.5 text-[10px] font-semibold rounded-full border inline-flex items-center gap-1"
+                  [class.bg-emerald-50]="app.status === 'ACTIVE'"
+                  [class.border-emerald-200]="app.status === 'ACTIVE'"
+                  [class.text-emerald-700]="app.status === 'ACTIVE'"
+                  [class.bg-slate-100]="app.status !== 'ACTIVE'"
+                  [class.border-slate-200]="app.status !== 'ACTIVE'"
+                  [class.text-slate-600]="app.status !== 'ACTIVE'"
+                >
+                  <span
+                    class="w-1.5 h-1.5 rounded-full"
+                    [class.bg-emerald-500]="app.status === 'ACTIVE'"
+                    [class.bg-slate-400]="app.status !== 'ACTIVE'"
+                  ></span>
+                  <span>{{ app.status }}</span>
+                </span>
+
+                <!-- Action Dropdown -->
+                <button
+                  type="button"
+                  [matMenuTriggerFor]="appMenu"
+                  class="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  aria-label="Application actions"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="12" cy="5" r="1" />
+                    <circle cx="12" cy="19" r="1" />
+                  </svg>
+                </button>
+
+                <mat-menu #appMenu="matMenu" class="gf-action-menu">
+                  <button mat-menu-item (click)="openDetailsDialog(app)" class="cursor-pointer text-xs">
+                    <span class="flex items-center gap-2">
+                      <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      <span>View Details</span>
+                    </span>
+                  </button>
+                  <button mat-menu-item (click)="openEditDialog(app)" class="cursor-pointer text-xs">
+                    <span class="flex items-center gap-2">
+                      <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                      </svg>
+                      <span>Edit Application</span>
+                    </span>
+                  </button>
+                  <button mat-menu-item (click)="toggleStatus(app)" class="cursor-pointer text-xs">
+                    <span class="flex items-center gap-2">
+                      @if (app.status === 'ACTIVE') {
+                        <svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M14.25 9v6m-4.5 0V9M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                        </svg>
+                        <span>Deactivate Application</span>
+                      } @else {
+                        <svg class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
+                        </svg>
+                        <span>Reactivate Application</span>
+                      }
+                    </span>
+                  </button>
+                  <div class="border-t border-slate-100 my-1"></div>
+                  <button mat-menu-item (click)="openDeleteDialog(app)" class="cursor-pointer text-xs text-rose-600 hover:text-rose-700">
+                    <span class="flex items-center gap-2">
+                      <svg class="w-4 h-4 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                      </svg>
+                      <span>Delete Application</span>
+                    </span>
+                  </button>
+                </mat-menu>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <p class="text-xs text-slate-600 mt-3 line-clamp-2 leading-relaxed min-h-[32px]">
+              {{ app.description || 'No description provided.' }}
+            </p>
+          </div>
+
+          <!-- Card Bottom Stats & Metadata -->
+          <div class="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1 text-[11px]" matTooltip="APIs Subscribed">
+                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+                </svg>
+                <span class="font-medium text-slate-700">{{ app.apiCount ?? 0 }}</span> APIs
+              </span>
+              <span class="inline-flex items-center gap-1 text-[11px]" matTooltip="Active API Keys">
+                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1 1 21.75 8.25Z" />
+                </svg>
+                <span class="font-medium text-slate-700">{{ app.apiKeyCount ?? 0 }}</span> Keys
+              </span>
+            </div>
+
+            <span class="text-[10px] text-slate-400">
+              {{ app.createdAt | date:'mediumDate' }}
+            </span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

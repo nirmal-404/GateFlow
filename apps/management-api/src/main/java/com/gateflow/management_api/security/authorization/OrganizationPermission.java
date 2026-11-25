@@ -23,6 +23,16 @@ public enum OrganizationPermission {
             OrganizationRole.DEVELOPER,
             OrganizationRole.VIEWER
     ),
+    UPDATE_APPLICATION(
+            OrganizationRole.OWNER,
+            OrganizationRole.ADMIN,
+            OrganizationRole.DEVELOPER
+    ),
+    DELETE_APPLICATION(
+            OrganizationRole.OWNER,
+            OrganizationRole.ADMIN,
+            OrganizationRole.DEVELOPER
+    ),
     CREATE_API(
             OrganizationRole.OWNER,
             OrganizationRole.ADMIN,

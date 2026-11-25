@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { LayoutComponent } from './layout/layout.component';
 import { OverviewComponent } from './pages/overview/overview.component';
+import { ApplicationsComponent } from './pages/applications/applications.component';
 import { PlaceholderComponent } from './pages/placeholder/placeholder.component';
 import { LoginComponent } from './pages/login/login.component';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
@@ -29,8 +30,7 @@ export const routes: Routes = [
       },
       {
         path: 'applications',
-        component: PlaceholderComponent,
-        data: { title: 'Applications', description: 'Manage connected client applications and permissions.' },
+        component: ApplicationsComponent,
         title: 'Applications – GateFlow'
       },
       {

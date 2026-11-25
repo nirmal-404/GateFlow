@@ -20,4 +20,6 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, UUID
             UUID applicationId);
 
     List<Subscription> findAllByApplicationId(UUID applicationId);
+
+    long countByApplicationId(UUID applicationId);
 }
